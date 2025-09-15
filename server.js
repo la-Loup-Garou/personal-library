@@ -9,6 +9,8 @@ const apiRoutes         = require('./routes/api.js');
 const fccTestingRoutes  = require('./routes/fcctesting.js');
 const runner            = require('./test-runner');
 
+const myDB = require('./connection');
+
 const app = express();
 
 app.use('/public', express.static(process.cwd() + '/public'));
@@ -18,6 +20,11 @@ app.use(cors({origin: '*'})); //USED FOR FCC TESTING PURPOSES ONLY!
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+
+
+ myDB( async client => {
+  try {
+   const myDataBase = await client.db('database').collection('personal-library');
 //Index page (static HTML)
 app.route('/')
   .get(function (req, res) {
@@ -28,7 +35,7 @@ app.route('/')
 fccTestingRoutes(app);
 
 //Routing for API 
-apiRoutes(app);  
+apiRoutes(app, myDataBase);  
     
 //404 Not Found Middleware
 app.use(function(req, res, next) {
@@ -36,9 +43,15 @@ app.use(function(req, res, next) {
     .type('text')
     .send('Not Found');
 });
+ 
 
-//Start our server and tests!
-const listener = app.listen(process.env.PORT || 3000, function () {
+
+ 
+  
+ 
+
+ //Start our server and tests!
+const listener = app.listen(process.env.PORT || 3000, "0.0.0.0", function () {
   console.log('Your app is listening on port ' + listener.address().port);
   if(process.env.NODE_ENV==='test') {
     console.log('Running Tests...');
@@ -53,4 +66,14 @@ const listener = app.listen(process.env.PORT || 3000, function () {
   }
 });
 
+
+}catch(e) {
+    console.log('error connecting to database')
+    app.get('/', (req, res) => {
+
+      res.render('index', {title: e, message: 'error connection to database' + e.message})
+    });
+ }
+ });
+ 
 module.exports = app; //for unit/functional testing
